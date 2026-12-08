@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Management Portal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ====================== top bar ====================== -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <h1>Student Management Portal</h1>
+        <p class="tagline">Full Stack Web Development Internship Project</p>
+      </div>
+      <span id="apiStatus" class="api-status checking">Checking API...</span>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- =================== statistics strip =================== -->
+    <section class="stats-strip" aria-label="Statistics">
+      <div class="stat-card">
+        <span class="stat-value" id="statTotal">-</span>
+        <span class="stat-label">Total Students</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="statCourses">-</span>
+        <span class="stat-label">Unique Courses</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="statDepartments">-</span>
+        <span class="stat-label">Departments</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value stat-date" id="statLatest">-</span>
+        <span class="stat-label">Latest Registration</span>
+      </div>
+    </section>
+
+    <div class="layout">
+
+      <!-- ================ registration / edit form ================ -->
+      <section class="card form-card">
+        <h2 id="formTitle">Register a Student</h2>
+        <p class="muted" id="formSubtitle">
+          Fill in the details below - the record is saved in the MySQL database through the REST API.
+        </p>
+
+        <!-- success / error messages appear here -->
+        <div id="alertBox" class="alert hidden" role="alert"></div>
+
+        <form id="studentForm" autocomplete="off">
+
+          <div class="form-section">
+            <h3>Personal Details</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="rollNumber">Roll Number <span class="req">*</span></label>
+                <input type="text" id="rollNumber" maxlength="20" placeholder="e.g. CS2024-001" required>
+              </div>
+              <div class="field">
+                <label for="fullName">Full Name <span class="req">*</span></label>
+                <input type="text" id="fullName" maxlength="100" placeholder="e.g. Aarav Sharma" required>
+              </div>
+              <div class="field">
+                <label for="gender">Gender <span class="req">*</span></label>
+                <select id="gender" required>
+                  <option value="" disabled selected>Select gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="dob">Date of Birth</label>
+                <input type="date" id="dob">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Academic Details</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="course">Course</label>
+                <input type="text" id="course" maxlength="100" placeholder="e.g. Full Stack Web Development" list="courseList">
+                <datalist id="courseList">
+                  <option value="Full Stack Web Development"></option>
+                  <option value="BCA"></option>
+                  <option value="B.Tech Computer Science"></option>
+                  <option value="MCA"></option>
+                </datalist>
+              </div>
+              <div class="field">
+                <label for="department">Department</label>
+                <input type="text" id="department" maxlength="100" placeholder="e.g. Computer Science" list="departmentList">
+                <datalist id="departmentList">
+                  <option value="Computer Science"></option>
+                  <option value="Computer Applications"></option>
+                  <option value="Information Technology"></option>
+                  <option value="Electronics"></option>
+                  <option value="Mechanical Engineering"></option>
+                </datalist>
+              </div>
+              <div class="field">
+                <label for="semester">Semester</label>
+                <select id="semester">
+                  <option value="">Not selected</option>
+                  <option value="1">Semester 1</option>
+                  <option value="2">Semester 2</option>
+                  <option value="3">Semester 3</option>
+                  <option value="4">Semester 4</option>
+                  <option value="5">Semester 5</option>
+                  <option value="6">Semester 6</option>
+                  <option value="7">Semester 7</option>
+                  <option value="8">Semester 8</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Contact Details</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="email">Email <span class="req">*</span></label>
+                <input type="email" id="email" maxlength="100" placeholder="student@example.com" required>
+              </div>
+              <div class="field">
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone" maxlength="20" placeholder="+91 98765 43210"
+                       pattern="[0-9+\-\s()]{6,20}" title="6-20 characters: digits, spaces and + - ( )">
+              </div>
+              <div class="field full">
+                <label for="address">Address</label>
+                <textarea id="address" rows="2" maxlength="500" placeholder="City, State"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="submitBtn" class="btn btn-primary">Register Student</button>
+            <button type="button" id="cancelBtn" class="btn btn-ghost hidden">Cancel Edit</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ====================== students table ====================== -->
+      <section class="card table-card">
+        <div class="table-head">
+          <h2>Registered Students <span id="countBadge" class="badge">0</span></h2>
+          <div class="table-controls">
+            <input type="search" id="searchInput" placeholder="Search name, email, roll no, course...">
+            <button type="button" id="exportBtn" class="btn btn-outline" title="Download the current list as CSV">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Roll No</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Course</th>
+                <th>Department</th>
+                <th>Sem</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr><td colspan="9" class="empty-row">Loading students...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- =================== student details modal =================== -->
+  <div id="studentModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">Student Details</h3>
+        <button type="button" id="modalClose" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    Design and built by Newton Adhikari. &copy; 2026. All rights reserved.
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

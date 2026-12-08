@@ -1,0 +1,196 @@
+{
+  "info": {
+    "name": "Student Management Portal - REST API",
+    "description": "Ready-to-import Postman collection for the Student Management Portal backend (Node.js + Express + MySQL on FreeDB.tech). Check the base_url collection variable if your server runs on another port. Requests 1-7 are the happy path, folder 8 contains negative tests (expected errors).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3000" },
+    { "key": "student_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Health check",
+      "request": {
+        "method": "GET",
+        "description": "Verifies the API is running and MySQL is reachable. Expected: 200 with database=connected.",
+        "url": { "raw": "{{base_url}}/api/health", "host": ["{{base_url}}"], "path": ["api", "health"] }
+      }
+    },
+    {
+      "name": "2. Register student (POST)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "description": "Registers a new student with all fields. Expected: 201 Created with the saved record (including id and created_at). Required: roll_number (unique), full_name, gender (Male/Female/Other), email (unique).",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"roll_number\": \"CS2024-001\",\n  \"full_name\": \"Aarav Sharma\",\n  \"gender\": \"Male\",\n  \"email\": \"aarav.sharma@example.com\",\n  \"date_of_birth\": \"2004-05-14\",\n  \"phone\": \"+91 98765 43210\",\n  \"course\": \"Full Stack Web Development\",\n  \"department\": \"Computer Science\",\n  \"semester\": 4,\n  \"address\": \"Mumbai, India\"\n}"
+        },
+        "url": { "raw": "{{base_url}}/api/students", "host": ["{{base_url}}"], "path": ["api", "students"] }
+      }
+    },
+    {
+      "name": "3. Retrieve all students (GET)",
+      "request": {
+        "method": "GET",
+        "description": "Returns every registered student, newest first. Expected: 200 with count and data array.",
+        "url": { "raw": "{{base_url}}/api/students", "host": ["{{base_url}}"], "path": ["api", "students"] }
+      }
+    },
+    {
+      "name": "4. Statistics (GET)",
+      "request": {
+        "method": "GET",
+        "description": "Dashboard summary: total students, unique courses, unique departments, latest registration. Expected: 200 with a data object.",
+        "url": { "raw": "{{base_url}}/api/students/stats", "host": ["{{base_url}}"], "path": ["api", "students", "stats"] }
+      }
+    },
+    {
+      "name": "5. Search students (?search=)",
+      "request": {
+        "method": "GET",
+        "description": "Filters students by name, email, roll number, course or department (case-insensitive partial match). Expected: 200 with only matching rows.",
+        "url": { "raw": "{{base_url}}/api/students?search=aarav", "host": ["{{base_url}}"], "path": ["api", "students"], "query": [{ "key": "search", "value": "aarav" }] }
+      }
+    },
+    {
+      "name": "6. Retrieve student by ID (GET)",
+      "request": {
+        "method": "GET",
+        "description": "Returns one student by ID (set the student_id collection variable). Expected: 200, or 404 if the ID does not exist.",
+        "url": {
+          "raw": "{{base_url}}/api/students/:id",
+          "host": ["{{base_url}}"],
+          "path": ["api", "students", ":id"],
+          "variable": [{ "key": "id", "value": "{{student_id}}" }]
+        }
+      }
+    },
+    {
+      "name": "7. Update student (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "description": "Updates a student - send only the fields to change (at least one). Expected: 200 with the full updated record.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"course\": \"Backend Development with Node.js\",\n  \"phone\": \"+91 91234 56780\",\n  \"semester\": 5\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/students/:id",
+          "host": ["{{base_url}}"],
+          "path": ["api", "students", ":id"],
+          "variable": [{ "key": "id", "value": "{{student_id}}" }]
+        }
+      }
+    },
+    {
+      "name": "8. Delete student (DELETE)",
+      "request": {
+        "method": "DELETE",
+        "description": "Deletes a student by ID. Expected: 200 success message, or 404 if already deleted.",
+        "url": {
+          "raw": "{{base_url}}/api/students/:id",
+          "host": ["{{base_url}}"],
+          "path": ["api", "students", ":id"],
+          "variable": [{ "key": "id", "value": "{{student_id}}" }]
+        }
+      }
+    },
+    {
+      "name": "9. Negative tests (expected errors)",
+      "item": [
+        {
+          "name": "9.1 Register - missing required fields (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "description": "Expected: 400 Validation failed with an errors array listing roll_number, full_name, gender and email.",
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+91 98765 43210\"\n}" },
+            "url": { "raw": "{{base_url}}/api/students", "host": ["{{base_url}}"], "path": ["api", "students"] }
+          }
+        },
+        {
+          "name": "9.2 Register - duplicate email (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "description": "Run twice with the same email (different roll numbers). The second time, expected: 409 Conflict.",
+            "body": { "mode": "raw", "raw": "{\n  \"roll_number\": \"CS2024-099\",\n  \"full_name\": \"Priya Patel\",\n  \"gender\": \"Female\",\n  \"email\": \"aarav.sharma@example.com\"\n}" },
+            "url": { "raw": "{{base_url}}/api/students", "host": ["{{base_url}}"], "path": ["api", "students"] }
+          }
+        },
+        {
+          "name": "9.3 Register - duplicate roll number (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "description": "Same roll number as an existing student (different email). Expected: 409 Conflict mentioning the roll number.",
+            "body": { "mode": "raw", "raw": "{\n  \"roll_number\": \"CS2024-001\",\n  \"full_name\": \"Copy Cat\",\n  \"gender\": \"Male\",\n  \"email\": \"copycat@example.com\"\n}" },
+            "url": { "raw": "{{base_url}}/api/students", "host": ["{{base_url}}"], "path": ["api", "students"] }
+          }
+        },
+        {
+          "name": "9.4 Register - invalid gender (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "description": "Expected: 400 - gender must be Male, Female or Other.",
+            "body": { "mode": "raw", "raw": "{\n  \"roll_number\": \"X1\",\n  \"full_name\": \"Test User\",\n  \"gender\": \"Robot\",\n  \"email\": \"t1@example.com\"\n}" },
+            "url": { "raw": "{{base_url}}/api/students", "host": ["{{base_url}}"], "path": ["api", "students"] }
+          }
+        },
+        {
+          "name": "9.5 Register - future date of birth (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "description": "Expected: 400 - date_of_birth must be a valid date and not in the future.",
+            "body": { "mode": "raw", "raw": "{\n  \"roll_number\": \"X2\",\n  \"full_name\": \"Time Traveller\",\n  \"gender\": \"Male\",\n  \"email\": \"t2@example.com\",\n  \"date_of_birth\": \"2099-01-01\"\n}" },
+            "url": { "raw": "{{base_url}}/api/students", "host": ["{{base_url}}"], "path": ["api", "students"] }
+          }
+        },
+        {
+          "name": "9.6 Get - invalid ID (400)",
+          "request": {
+            "method": "GET",
+            "description": "Expected: 400 Invalid student ID.",
+            "url": { "raw": "{{base_url}}/api/students/abc", "host": ["{{base_url}}"], "path": ["api", "students", "abc"] }
+          }
+        },
+        {
+          "name": "9.7 Get - nonexistent ID (404)",
+          "request": {
+            "method": "GET",
+            "description": "Expected: 404 Student not found.",
+            "url": { "raw": "{{base_url}}/api/students/999999", "host": ["{{base_url}}"], "path": ["api", "students", "999999"] }
+          }
+        },
+        {
+          "name": "9.8 Update - empty body (400)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "description": "Expected: 400 - at least one field is required.",
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": {
+              "raw": "{{base_url}}/api/students/:id",
+              "host": ["{{base_url}}"],
+              "path": ["api", "students", ":id"],
+              "variable": [{ "key": "id", "value": "{{student_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "9.9 Unknown route (404)",
+          "request": {
+            "method": "GET",
+            "description": "Expected: 404 Route not found JSON.",
+            "url": { "raw": "{{base_url}}/api/does-not-exist", "host": ["{{base_url}}"], "path": ["api", "does-not-exist"] }
+          }
+        }
+      ]
+    }
+  ]
+}
